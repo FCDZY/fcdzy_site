@@ -15,8 +15,8 @@ const copyrightRange = computed(() => {
   return from >= year ? String(year) : `${from} - ${year}`
 })
 
-/** 首页的导航栏放在 Hero 内部，其他页面使用吸顶白底导航 */
-const showHeader = computed(() => route.name !== 'home')
+/** 首页与「带 Hero 的内页」把导航放在 Hero 下方的内容区，其余页面用吸顶导航 */
+const showHeader = computed(() => route.name !== 'home' && !route.meta.heroShell)
 </script>
 
 <template>

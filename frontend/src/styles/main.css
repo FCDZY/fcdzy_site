@@ -87,6 +87,8 @@
   --tag-c-5: #15803d;
   --tag-c-6: #a16207;
   --tag-c-7: #0f766e;
+  /* 分类/专题索引列表的虚线颜色 */
+  --cat-leader: rgba(16, 24, 40, 0.3);
   /* Hero 底部渐变层：alpha 已全部置 0 —— 即不叠加任何遮罩，边界两侧都是纯背景，
      衔接完全无痕（无横带、无分割线）。如需极轻微柔化，只改这一个 token 即可 */
   --hero-fade-from: rgba(255, 255, 255, 0);
@@ -130,6 +132,7 @@ html.dark {
 
   --brand: #60a5fa;
   --brand-dark: #93c5fd;
+  --cat-leader: rgba(255, 255, 255, 0.22);
   --text-1: #e8ebf0;
   --text-2: #b2b9c5;
   --text-3: #888f9d;
@@ -1042,11 +1045,7 @@ html.dark .home .post {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
-/* 个人卡回到卡片形态：深色下用比文章卡略亮一档的底色 */
-html.dark .home .profile {
-  background: #22303f;
-  border-color: rgba(255, 255, 255, 0.08);
-}
+/* 个人栏与其它页面共用 --profile-surface（见 :root / html.dark） */
 
 /* 深色下玫红要提亮，否则对比度不足 */
 html.dark .home {
@@ -1070,6 +1069,10 @@ html.dark .home .card-media.is-empty {
   --profile-line: rgba(16, 24, 40, 0.2);
   /* 个人卡导航胶囊 */
   --nav-pill-bg: rgba(16, 24, 40, 0.055);
+  /* 个人栏：用底色做高低差（比页面底色暗一档），不再用描边/阴影 */
+  --profile-surface: #e7ecf4;
+  --profile-pill: #ffffff;
+  --profile-pill-hover: #f4f7fb;
   --nav-pill-hover: rgba(16, 24, 40, 0.1);
   --row-hover: rgba(0, 0, 0, 0.03);
   --row-title: #111111;
@@ -1085,6 +1088,9 @@ html.dark {
   --row-line: rgba(255, 255, 255, 0.08);
   --profile-line: rgba(255, 255, 255, 0.16);
   --nav-pill-bg: rgba(255, 255, 255, 0.07);
+  --profile-surface: #1a2330;
+  --profile-pill: #22303f;
+  --profile-pill-hover: #2a3a4c;
   --nav-pill-hover: rgba(255, 255, 255, 0.13);
   --row-hover: rgba(255, 255, 255, 0.03);
   --row-title: #ededed;
@@ -1172,4 +1178,99 @@ html.dark {
 html.nav-back .page-enter-active,
 html.nav-back .page-leave-active {
   transition: none !important;
+}
+
+/* ---- 索引式列表（分类页 / 专题页共用） ----
+   圆点 + 名称 + 虚线引导 + 数字；有描述的页面把描述放第二行。 */
+.cat-index {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+
+.cat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 14px;
+  border-radius: 12px;
+  transition: background-color 0.16s ease;
+}
+
+.cat-row:hover {
+  background: var(--row-hover);
+}
+
+.cat-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--cat-color);
+}
+
+.cat-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cat-line {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.cat-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--row-title);
+  letter-spacing: 0.01em;
+}
+
+.cat-leader {
+  flex: 1 1 auto;
+  min-width: 24px;
+  border-bottom: 1px dashed var(--cat-leader);
+  transform: translateY(-4px);
+}
+
+.cat-num {
+  flex: 0 0 auto;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cat-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .cat-row {
+    gap: 11px;
+    padding: 13px 8px;
+  }
+
+  .cat-name {
+    font-size: 16px;
+  }
+
+  .cat-num {
+    font-size: 15px;
+  }
+
+  .cat-desc {
+    font-size: 13px;
+  }
 }

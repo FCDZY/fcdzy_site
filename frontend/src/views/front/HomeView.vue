@@ -1093,6 +1093,7 @@ watch(
 /* ---- 左侧个人卡 ---- */
 .profile {
   position: sticky;
+  z-index: 2;
   /* 右侧列，并与左侧第一张文章卡片顶部对齐（标题区高 33px + 间距） */
   grid-column: 2;
   grid-row: 1;
@@ -1100,10 +1101,10 @@ watch(
   top: calc(var(--header-height, 62px) + 16px);
   padding: 22px 18px 16px;
   text-align: center;
-  background: var(--card-surface);
-  border: 1px solid var(--card-edge);
+  background: var(--profile-surface);
+  border: 0;
   border-radius: 18px;
-  box-shadow: var(--card-shadow);
+  box-shadow: none;
   /* 卡片内统一一套黑体：思源黑体优先，缺失时回落系统黑体 */
   font-family: 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
@@ -1115,7 +1116,7 @@ watch(
   margin: 0 auto 10px;
   overflow: hidden;
   background: var(--surface-muted, rgba(15, 23, 42, 0.06));
-  border: 3px solid var(--card-surface);
+  border: 3px solid var(--profile-surface);
   border-radius: 50%;
   box-shadow: 0 8px 22px rgba(16, 24, 40, 0.14);
 }
@@ -1228,14 +1229,14 @@ watch(
   color: var(--row-title);
   text-align: center;
   text-decoration: none;
-  background: var(--nav-pill-bg);
+  background: var(--profile-pill);
   border-radius: 10px;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 
 .nav-item:hover {
-  background: var(--nav-pill-hover);
+  background: var(--profile-pill-hover);
 }
 
 /* 当前页：实色底 + 白字 */
@@ -1569,23 +1570,22 @@ html.dark .nav-item.is-on:hover {
 
 /* ---- 个人卡内搜索：与列表页同一套「下划线」语言 ---- */
 .profile-search {
-  /* 与导航之间再来一条细线 */
-  margin-top: 13px;
-  padding: 10px 12px 0;
-  border-top: 1px solid var(--row-line);
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 12px;
-  padding: 0 2px 6px;
-  border-bottom: 1px solid var(--row-line);
+  height: 38px;
+  margin-top: 14px;
+  padding: 0 6px 0 14px;
+  background: var(--profile-pill);
+  border: 1px solid var(--row-line);
+  border-radius: 999px;
 }
 
 .profile-search-input {
   flex: 1;
   min-width: 0;
-  padding: 2px 0;
-  font-size: 12.5px;
+  padding: 0;
+  font-size: 13px;
   color: var(--row-title);
   background: transparent;
   border: 0;

@@ -82,7 +82,7 @@ public class ArticleService {
     public PageResult<ArticleDto> publicList(int page, int size, Long categoryId, Long tagId, String keyword) {
         Pageable pageable = PageRequest.of(pageIndex(page), clampSize(size),
                 Sort.by(Sort.Order.desc("topped"), Sort.Order.desc("publishedAt"), Sort.Order.desc("id")));
-        Page<Article> result = articleRepository.findAll(spec(Article.Status.PUBLISHED, categoryId, tagId, keyword), pageable);
+        Page<Article> result = articleRepository.findAll(specPublic(categoryId, tagId, keyword), pageable);
         return PageResult.of(result.getContent().stream().map(a -> ArticleDto.of(a, false)).toList(), result);
     }
 
@@ -91,7 +91,7 @@ public class ArticleService {
         int size = Math.min(Math.max(limit, 1), 20);
         Pageable pageable = PageRequest.of(0, size,
                 Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id")));
-        Page<Article> result = articleRepository.findAll(spec(Article.Status.PUBLISHED, null, null, null), pageable);
+        Page<Article> result = articleRepository.findAll(specPublic(null, null, null), pageable);
         return result.getContent().stream().map(a -> ArticleDto.of(a, false)).toList();
     }
 
@@ -101,7 +101,7 @@ public class ArticleService {
         int size = Math.min(Math.max(limit, 1), 20);
         Pageable pageable = PageRequest.of(0, size, Sort.by(
                 Sort.Order.desc("viewCount"), Sort.Order.desc("publishedAt"), Sort.Order.desc("id")));
-        Page<Article> result = articleRepository.findAll(spec(Article.Status.PUBLISHED, null, null, null), pageable);
+        Page<Article> result = articleRepository.findAll(specPublic(null, null, null), pageable);
         return result.getContent().stream().map(a -> ArticleDto.of(a, false)).toList();
     }
 
@@ -127,7 +127,7 @@ public class ArticleService {
     @Transactional(readOnly = true)
     public List<ArticleDto> allPublished() {
         return articleRepository
-                .findAll(spec(Article.Status.PUBLISHED, null, null, null),
+                .findAll(specPublic(null, null, null),
                         Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id")))
                 .stream().map(a -> ArticleDto.of(a, false)).toList();
     }
@@ -391,6 +391,14 @@ public class ArticleService {
             tags.addAll(tagRepository.findAllById(request.tagIds()));
         }
         article.setTags(tags);
+    }
+
+    /** 「关于」页正文复用了文章系统，但它不应该出现在任何公开列表里 */
+    private static final String ABOUT_SLUG = "about";
+
+    private Specification<Article> specPublic(Long categoryId, Long tagId, String keyword) {
+        return spec(Article.Status.PUBLISHED, categoryId, tagId, keyword)
+                .and((root, query, cb) -> cb.notEqual(root.get("slug"), ABOUT_SLUG));
     }
 
     private Specification<Article> spec(Article.Status status, Long categoryId, Long tagId, String keyword) {

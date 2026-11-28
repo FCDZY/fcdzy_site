@@ -1,9 +1,10 @@
 /**
- * 关于页检查（编辑式：无卡片、无玻璃、白纸黑字 + 细线）
- *  - 两块内容区（作者 / 站点信息）透明、无阴影、靠上下细线分区
- *  - 标题墨色、副标题浅灰、正文深灰
- *  - 描述表去边框感，只留横线
- *  - 链接 / 次要按钮不再用白字
+ * 关于页检查（已和分类/专题统一：Hero 壳 + 右侧个人卡 + 文章式正文）
+ *  - 顶部有 Hero（原画比例）、只存在一条导航
+ *  - 右侧个人卡在，底色是灰面板（--profile-surface），不是白卡
+ *  - 内容区与个人卡之间有 1px 通高细线
+ *  - 正文来自 slug=about 的文章，markdown 渲染（h2 + 引用块）
+ *  - 标题浅色墨字 / 深色下自动变亮
  * 用法：node scripts/smoke-about.cjs  可选 SMOKE_SHOT=<前缀>
  */
 const { spawn } = require('node:child_process')
@@ -16,9 +17,8 @@ const BASE = 'http://127.0.0.1:5173'
 const OUT = process.env.SMOKE_SHOT || ''
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const alphaOf = (c) => (c && c.startsWith('rgba') ? Number(c.split(',')[3].replace(')', '').trim()) : 1)
 const luminanceOf = (c) => {
-  const m = (c || '').match(/\d+/g)
+  const m = (c || '').match(/[\d.]+/g)
   if (!m) return 255
   return (Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000
 }
@@ -34,33 +34,33 @@ function check(label, ok, detail) {
 
 const PROBE = `(() => {
   const cs = (el) => (el ? getComputedStyle(el) : null)
-  const blocks = Array.from(document.querySelectorAll('.about-block'))
-  const first = blocks[0] || null
-  const name = document.querySelector('.author-name')
-  const bio = document.querySelector('.author-bio')
-  const blockTitle = document.querySelector('.block-title')
-  const title = document.querySelector('.page-title')
-  const sub = document.querySelector('.page-subtitle')
-  const cell = document.querySelector('.el-descriptions__cell')
-  const label = document.querySelector('.el-descriptions__label')
-  const link = document.querySelector('.about-page .link')
+  const hero = document.querySelector('.hero')
+  const main = document.querySelector('.shell-main')
+  const profile = document.querySelector('.profile')
+  const body = document.querySelector('.about-body')
+  const title = body ? body.querySelector('h2') : null
+  const after = main ? getComputedStyle(main, '::after') : null
+  const vh = window.innerHeight
+  const rect = (el) => (el ? el.getBoundingClientRect() : null)
+  const bodyRect = rect(body)
   return JSON.stringify({
-    blockCount: blocks.length,
-    blockBg: first ? cs(first).backgroundColor : '',
-    blockShadow: first ? cs(first).boxShadow : '',
-    blockBorderTop: first ? cs(first).borderTopWidth : '',
-    pageBg: (() => { const p = document.querySelector('.about-page'); return p ? cs(p).backgroundColor : '' })(),
-    titleColor: title ? cs(title).color : '',
-    titleShadow: title ? cs(title).textShadow : '',
-    subColor: sub ? cs(sub).color : '',
-    nameColor: name ? cs(name).color : '',
-    bioColor: bio ? cs(bio).color : '',
-    blockTitleColor: blockTitle ? cs(blockTitle).color : '',
-    cellBg: cell ? cs(cell).backgroundColor : '',
-    cellColor: cell ? cs(cell).color : '',
-    labelColor: label ? cs(label).color : '',
-    linkColor: link ? cs(link).color : '',
-    hasGlass: !!document.querySelector('.about-page .card--dark')
+    heroHeight: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
+    viewportHeight: vh,
+    headerCount: document.querySelectorAll('.site-header').length,
+    hasMain: !!main,
+    hasProfile: !!profile,
+    profileBg: profile ? cs(profile).backgroundColor : '',
+    profileWidth: profile ? Math.round(profile.getBoundingClientRect().width) : 0,
+    profileBorder: profile ? cs(profile).borderTopWidth : '',
+    profileShadow: profile ? cs(profile).boxShadow : '',
+    dividerWidth: after ? after.width : '',
+    dividerColor: after ? after.backgroundColor : '',
+    bodyRight: bodyRect ? Math.round(bodyRect.right) : 0,
+    bodyWidth: bodyRect ? Math.round(bodyRect.width) : 0,
+    headingCount: body ? body.querySelectorAll('h2').length : 0,
+    quoteCount: body ? body.querySelectorAll('blockquote').length : 0,
+    textLength: body ? body.textContent.trim().length : 0,
+    titleColor: title ? cs(title).color : ''
   })
 })()`
 
@@ -103,31 +103,36 @@ const PROBE = `(() => {
     await send('Page.navigate', { url: BASE + '/about' })
     await sleep(1500)
     await evaluate(`localStorage.setItem('fcdzy_theme','light'); location.reload()`)
-    await sleep(4000)
+    await sleep(5000)
 
     const light = JSON.parse(await evaluate(PROBE))
-    console.log('【需求 1】两块内容区：透明 + 细线（不再是深色玻璃卡）')
-    check('页面两块内容区', light.blockCount === 2, `${light.blockCount} 块`)
-    check('没有深色玻璃卡片残留', light.hasGlass === false)
-    check('内容区透明', alphaOf(light.blockBg) === 0, light.blockBg)
-    check('内容区无阴影', light.blockShadow === 'none', light.blockShadow)
-    check('内容区靠 1px 细线分区', light.blockBorderTop.startsWith('1px'), light.blockBorderTop)
+    const heroRatio = light.viewportHeight ? light.heroHeight / light.viewportHeight : 0
 
-    console.log('\n【需求 2】文字层级：墨色 / 深灰 / 浅灰')
-    check('页面标题为墨色（不是白字）', luminanceOf(light.titleColor) < 90, light.titleColor)
-    check('标题无深色投影', light.titleShadow === 'none', light.titleShadow)
-    check('副标题为浅灰（比正文淡）', luminanceOf(light.subColor) >= 100, light.subColor)
-    check('站长名称为墨色', luminanceOf(light.nameColor) < 90, light.nameColor)
-    check('简介为深灰（可读）', luminanceOf(light.bioColor) < 170, light.bioColor)
-    check('「站点信息」标题为墨色', luminanceOf(light.blockTitleColor) < 90, light.blockTitleColor)
+    console.log('【需求 1】Hero 壳 + 唯一导航')
+    check('顶部有 Hero', light.heroHeight > 300, `${light.heroHeight}px`)
+    check('Hero 贴合原画比例（0.4547 宽高比，且不超 85% 视口）', heroRatio > 0.55 && heroRatio < 0.86, heroRatio.toFixed(3))
+    check('全页只有一条导航', light.headerCount === 1, `${light.headerCount} 条`)
 
-    console.log('\n【需求 3】描述表去边框感')
-    check('单元格背景透明', alphaOf(light.cellBg) === 0, light.cellBg)
-    check('标签列文字为浅灰', luminanceOf(light.labelColor) >= 100, light.labelColor)
-    check('值列文字可读（深色）', luminanceOf(light.cellColor) < 170, light.cellColor)
+    console.log('\n【需求 2】右侧个人卡（灰面板，不是白卡）')
+    check('个人卡存在', light.hasProfile)
+    check('个人卡宽 260', light.profileWidth === 260, `${light.profileWidth}px`)
+    check('个人卡有底色且不是纯白', luminanceOf(light.profileBg) < 250 && luminanceOf(light.profileBg) > 180, light.profileBg)
+    check('个人卡无描边', light.profileBorder === '0px', light.profileBorder)
+    check('个人卡无阴影', light.profileShadow === 'none', light.profileShadow)
 
-    console.log('\n【需求 4】链接不再白字')
-    check('邮箱/GitHub 链接为深灰', luminanceOf(light.linkColor) < 170, light.linkColor)
+    console.log('\n【需求 3】内容与个人卡之间有 1px 细线')
+    check('细线存在', light.dividerWidth === '1px', light.dividerWidth)
+    check('细线可见（非透明）', luminanceOf(light.dividerColor) < 250, light.dividerColor)
+
+    console.log('\n【需求 4】正文来自 slug=about 的文章')
+    check('正文容器存在', light.bodyWidth > 0, `${light.bodyWidth}px`)
+    check('正文宽度在 600~860 之间', light.bodyWidth >= 600 && light.bodyWidth <= 860, `${light.bodyWidth}px`)
+    check('正文有内容（> 50 字）', light.textLength > 50, `${light.textLength} 字`)
+    check('渲染出小标题（h2 ≥ 1）', light.headingCount >= 1, `${light.headingCount} 个`)
+    check('渲染出引用块（blockquote ≥ 1）', light.quoteCount >= 1, `${light.quoteCount} 个`)
+
+    console.log('\n【需求 5】文字层级')
+    check('正文首个小标题为墨色（浅色模式）', luminanceOf(light.titleColor) < 90, light.titleColor)
 
     if (OUT) {
       const s = await send('Page.captureScreenshot', { format: 'png' })
@@ -135,13 +140,12 @@ const PROBE = `(() => {
       console.log('  saved', `${OUT}-about.png`)
     }
 
-    console.log('\n【需求 5】深色模式')
+    console.log('\n【需求 6】深色模式')
     await evaluate(`localStorage.setItem('fcdzy_theme','dark'); location.reload()`)
-    await sleep(3500)
+    await sleep(4000)
     const dark = JSON.parse(await evaluate(PROBE))
-    check('深色下标题转为浅色', luminanceOf(dark.titleColor) > 150, dark.titleColor)
-    check('深色下内容区仍透明', alphaOf(dark.blockBg) === 0, dark.blockBg)
-    check('深色下简介转为浅灰', dark.bioColor !== light.bioColor, `${light.bioColor} → ${dark.bioColor}`)
+    check('深色下正文小标题转为浅色', luminanceOf(dark.titleColor) > 150, dark.titleColor)
+    check('深色下个人卡底色变化', dark.profileBg !== light.profileBg, `${light.profileBg} → ${dark.profileBg}`)
   } finally {
     proc.kill()
   }
